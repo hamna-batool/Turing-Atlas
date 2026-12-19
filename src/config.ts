@@ -81,12 +81,13 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'kr',
-    label: 'KR & Reasoning',
-    group: 'Planned Phases',
+    label: 'KR & Logic Lab',
+    group: 'Active Phases',
     phase: 'c',
-    ready: false,
-    description: 'Forward/backward chaining, certainty-factor expert system, resolution, and Bayes nets.',
+    ready: true,
+    description: 'Propositional logic, truth tables, CNF, resolution refutation proofs, and forward/backward chaining.',
     rubricMarks: 10,
+    shortcut: 'G L',
   },
   {
     id: 'maths',
@@ -166,7 +167,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'Reference',
     phase: 'h',
     ready: true,
-    description: 'Objectives, theory, pseudocode, complexity, and worked examples for active labs.',
+    description: 'Architecture, equations, synced pseudocode, complexity tables, presets, and limits.',
     rubricMarks: 5,
   },
   {
@@ -175,7 +176,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'Reference',
     phase: 'h',
     ready: true,
-    description: 'Key defense questions and concrete answers grounded in the trace engine.',
+    description: '20 defense questions with formulas, follow-ups, quiz mode, and live lab links.',
     rubricMarks: 5,
   },
   {
@@ -201,14 +202,14 @@ export interface RubricCriterion {
 export const RUBRIC_CRITERIA: RubricCriterion[] = [
   { id: 1, title: 'Course Content & Concepts', marks: 10, phase: 'h', status: 'Scheduled', evidence: 'Learn hub, glossary, and 5-question quizzes per topic.' },
   { id: 2, title: 'Maths & Logic Foundations', marks: 10, phase: 'c', status: 'Scheduled', evidence: 'Live KaTeX formulas, 3D loss surface, dot product, truth tables.' },
-  { id: 3, title: 'KR & Reasoning', marks: 10, phase: 'c', status: 'Scheduled', evidence: 'Forward/backward chaining, expert system, resolution, Bayes net.' },
+  { id: 3, title: 'KR & Reasoning', marks: 10, phase: 'c', status: 'Implemented', evidence: 'Propositional logic parser, truth tables, CNF pipeline, resolution refutation, forward & backward chaining in 2D/3D.' },
   { id: 4, title: 'Search & Optimization', marks: 10, phase: 'b', status: 'Implemented', evidence: 'Grid search (6 algorithms), landscape/TSP/N-Queens optimization (4 algorithms), CSP (3 solvers).' },
   { id: 5, title: 'AI Algorithm Implementation', marks: 10, phase: 'b–d', status: 'In Progress', evidence: 'Pure TypeScript trace functions in /src/algorithms with synced pseudocode and unit tests.' },
   { id: 6, title: 'Interactive Labs', marks: 10, phase: 'b–e', status: 'In Progress', evidence: 'Editable grids, parameters, Playback controls, 2D/3D toggles across active labs.' },
   { id: 7, title: 'Visualization & Animation', marks: 10, phase: 'a–g', status: 'In Progress', evidence: 'Instanced 3D towers, landscapes, tubes, domain cubes, Framer Motion, WebGL fallback.' },
-  { id: 8, title: 'Experimentation & Evaluation', marks: 10, phase: 'f', status: 'In Progress', evidence: 'Live search metrics, convergence curves; Benchmark Arena scheduled for phase (f).' },
+  { id: 8, title: 'Experimentation & Evaluation', marks: 10, phase: 'f', status: 'In Progress', evidence: 'Live search metrics, convergence curves, interactive Recharts MLP loss curve; Arena scheduled.' },
   { id: 9, title: 'Real-World Applications', marks: 5, phase: 'f', status: 'Scheduled', evidence: 'Route navigation, spam/sentiment, diagnosis, and recommender demos.' },
   { id: 10, title: 'Design & UX', marks: 5, phase: 'a', status: 'Implemented', evidence: 'Sidebar, Ctrl+K palette, breadcrumbs, dual theme, shortcuts, localStorage state.' },
   { id: 11, title: 'Originality', marks: 5, phase: 'g', status: 'In Progress', evidence: 'Persistent Explain-This-Step panel with live formulas and variable snapshots.' },
-  { id: 12, title: 'Documentation, Presentation & Viva', marks: 5, phase: 'a, h', status: 'In Progress', evidence: 'Search/Optimization/CSP docs, Viva Prep, and this rubric coverage matrix.' },
+  { id: 12, title: 'Documentation, Presentation & Viva', marks: 5, phase: 'a, h', status: 'Implemented', evidence: 'Full Search/Opt/CSP/Neural docs with synced pseudocode, 20-item Viva Prep + quiz mode, and rubric matrix.' },
 ];

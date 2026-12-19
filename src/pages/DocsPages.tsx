@@ -1,80 +1,255 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { APP_CONFIG, NavItem, RouteId, RUBRIC_CRITERIA } from '../config';
 import { MathTex } from '../components/MathTex';
 import { Scene3DShell } from '../components/Scene3DShell';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, Code2, Eye, EyeOff, Search } from 'lucide-react';
+import {
+  ARCHITECTURE_PILLARS,
+  DOC_SECTIONS,
+  DocPseudocodeBlock,
+  DocSectionId,
+  KEYBOARD_SHORTCUTS,
+  TEST_SUITE_SUMMARY,
+  VIVA_ITEMS,
+  VivaCategory,
+} from './docsData';
 
 const ModuleScene3D = React.lazy(() => import('../components/ModuleScenes3D'));
 
-export function DocsPage() {
-  const sections = [
-    {
-      title: '1. Uninformed & Informed Search',
-      objective: 'Find a valid, and when guaranteed, minimum-cost path from a start state to a goal state across a weighted grid.',
-      formula: 'f(n) = g(n) + h(n)',
-      complexity: [
-        ['BFS', 'O(b^d)', 'O(b^d)', 'Complete; optimal for unit step costs'],
-        ['DFS', 'O(b^m)', 'O(bm)', 'Not optimal; low memory footprint'],
-        ['UCS', 'O(b^{1+⌊C*/ε⌋})', 'O(b^{1+⌊C*/ε⌋})', 'Complete & optimal for non-negative costs'],
-        ['Greedy Best-First', 'O(b^m)', 'O(b^m)', 'Fast guided search; not guaranteed optimal'],
-        ['A* Search', 'O(b^d) worst case', 'O(b^d)', 'Optimal with admissible & consistent h(n)'],
-        ['Bidirectional BFS', 'O(b^{d/2})', 'O(b^{d/2})', 'Meets midway; dramatic area reduction'],
-      ],
-      limitation: 'Graph search memory grows exponentially in worst case; A* optimality breaks if h(n) overestimates true remaining cost.',
-    },
-    {
-      title: '2. Local & Population Optimization',
-      objective: 'Minimize an objective cost function f(x) over continuous surfaces or discrete combinatorial spaces (TSP, N-Queens).',
-      formula: 'P(\\text{accept}) = \\exp\\left(-\\frac{\\Delta E}{T}\\right)',
-      complexity: [
-        ['Hill Climbing', 'O(k · |N|)', 'O(1)', 'Fast, gets trapped in local minima & plateaus'],
-        ['Simulated Annealing', 'O(maxIter)', 'O(1)', 'Escapes local optima via shrinking Metropolis jumps'],
-        ['Genetic Algorithm', 'O(G · N · L)', 'O(N · L)', 'Maintains diverse candidate pool via crossover'],
-        ['PSO', 'O(T · N · D)', 'O(N · D)', 'Continuous velocity attraction to pBest and gBest'],
-      ],
-      limitation: 'Metaheuristics provide strong anytime solutions without guaranteeing global optimality in finite iterations.',
-    },
-    {
-      title: '3. Constraint Satisfaction Problems (CSP)',
-      objective: 'Assign values from finite domains to all variables such that every binary inequality constraint is satisfied.',
-      formula: 'D(X_i) \\leftarrow D(X_i) \\setminus \\{v\\} \\quad \\text{if } \\nexists w \\in D(X_j) : (v, w) \\in C_{ij}',
-      complexity: [
-        ['Backtracking', 'O(d^n)', 'O(n)', 'Detects conflicts only after assignment'],
-        ['Forward Checking', 'O(d^n) pruned', 'O(n · d)', 'Eliminates inconsistent neighbor values early'],
-        ['AC-3 + MAC', 'O(e · d^3) per pass', 'O(e + n · d)', 'Propagates arc consistency across the constraint graph'],
-      ],
-      limitation: 'Worst-case complexity remains exponential for general CSPs, though pruning shrinks real branching dramatically.',
-    },
-  ];
+function PseudocodeViewer({ blocks }: { blocks: DocPseudocodeBlock[] }) {
+  const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState(0);
+  const current = blocks[activeTab] ?? blocks[0];
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="border-t border-slate-200 dark:border-slate-800 pt-3">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-400 transition-colors cursor-pointer py-1"
+        aria-expanded={open}
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <Code2 className="w-3.5 h-3.5" />
+          Synced Pseudocode ({blocks.length} {blocks.length === 1 ? 'routine' : 'routines'})
+        </span>
+        {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+      </button>
+
+      {open && (
+        <div className="mt-3 space-y-2.5">
+          {blocks.length > 1 && (
+            <div className="flex flex-wrap gap-1.5">
+              {blocks.map((b, i) => (
+                <button
+                  key={b.label}
+                  type="button"
+                  onClick={() => setActiveTab(i)}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
+                    i === activeTab
+                      ? 'border-sky-500/60 bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <pre className="p-4 rounded-md bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 overflow-x-auto text-[11px] leading-relaxed font-mono text-slate-800 dark:text-slate-200">
+            {current.lines.map((line, idx) => (
+              <div key={idx} className="flex gap-3">
+                <span className="select-none w-5 text-right text-slate-400 dark:text-slate-600 shrink-0 tabular-nums">
+                  {idx + 1}
+                </span>
+                <span className="whitespace-pre">{line}</span>
+              </div>
+            ))}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const DOC_TABS: Array<{ id: DocSectionId; label: string }> = [
+  { id: 'all', label: 'All Sections' },
+  { id: 'architecture', label: 'Architecture & Tests' },
+  { id: 'search', label: 'Search' },
+  { id: 'optimization', label: 'Optimization' },
+  { id: 'csp', label: 'CSP' },
+  { id: 'neural', label: 'Neural Eval' },
+];
+
+export function DocsPage({ onNavigate }: { onNavigate?: (route: RouteId) => void }) {
+  const [filter, setFilter] = useState<DocSectionId>('all');
+
+  const showArch = filter === 'all' || filter === 'architecture';
+  const visibleSections = DOC_SECTIONS.filter((s) => filter === 'all' || s.id === filter);
+
+  return (
+    <div className="space-y-7 max-w-5xl">
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Algorithm Documentation</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Reference theory, key equations, complexity bounds, and limitations for the implemented Phase (b) laboratories.
+        <div className="text-xs text-slate-500 dark:text-slate-400">
+          {APP_CONFIG.COURSE_CODE} · {APP_CONFIG.PROGRAM} · Technical Reference
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          Algorithm Documentation
+        </h1>
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400 max-w-3xl">
+          Theory, exact equations, complexity bounds, preset walkthroughs, implementation edge cases, and live pseudocode synced directly from <code className="font-mono text-xs text-slate-800 dark:text-slate-200">/src/algorithms</code> inside {APP_CONFIG.TITLE}.
         </p>
       </div>
 
-      {sections.map((sec) => (
-        <section
-          key={sec.title}
-          className="p-6 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] space-y-4"
-        >
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{sec.title}</h2>
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{sec.objective}</p>
-          <div className="px-4 py-3 rounded-md bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800">
-            <MathTex latex={sec.formula} block className="text-sm" />
+      {/* Section Filter Tabs */}
+      <div className="flex flex-wrap gap-2 pb-2 border-b border-slate-200 dark:border-slate-800" role="tablist" aria-label="Documentation sections">
+        {DOC_TABS.map((tab) => {
+          const active = filter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setFilter(tab.id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                active
+                  ? 'border-sky-500/60 bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Architecture, Verification & Shortcuts */}
+      {showArch && (
+        <section className="p-6 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] space-y-5">
+          <div className="space-y-1">
+            <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+              SYSTEM OVERVIEW
+            </div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+              Trace-Driven Architecture &amp; Verification
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              Every visual step in both 2D and 3D views replays precomputed snapshots emitted by pure TypeScript functions — guaranteeing reproducible viva demos with zero hidden AI API calls.
+            </p>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {ARCHITECTURE_PILLARS.map((pillar) => (
+              <div
+                key={pillar.title}
+                className="p-4 rounded-md bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 space-y-1"
+              >
+                <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  {pillar.title}
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {pillar.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="lg:col-span-2 space-y-2">
+              <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                Automated Unit Test Coverage (18 passing assertions)
+              </h3>
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-md bg-slate-50/70 dark:bg-[#0B0F17]">
+                {TEST_SUITE_SUMMARY.map((row) => (
+                  <div key={row.group} className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 text-xs">
+                    <span className="font-mono font-medium text-slate-800 dark:text-slate-200 shrink-0 w-40">
+                      {row.group}
+                    </span>
+                    <span className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {row.checks}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                Playback &amp; App Shortcuts
+              </h3>
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-md bg-slate-50/70 dark:bg-[#0B0F17]">
+                {KEYBOARD_SHORTCUTS.map((sc) => (
+                  <div key={sc.keys} className="px-3.5 py-2.5 space-y-1 text-xs">
+                    <kbd className="font-mono text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                      {sc.keys}
+                    </kbd>
+                    <p className="text-slate-600 dark:text-slate-400 leading-snug">
+                      {sc.action}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Detailed Algorithm Domain Sections */}
+      {visibleSections.map((sec) => (
+        <section
+          key={sec.id}
+          className="p-6 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                SECTION {sec.number}
+              </div>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                {sec.title}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{sec.subtitle}</p>
+            </div>
+            {sec.labRoute && onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate(sec.labRoute!)}
+                className="inline-flex items-center gap-1.5 self-start px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {sec.labLabel}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            {sec.objective}
+          </p>
+
+          {/* Key Equations Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {sec.formulas.map((f) => (
+              <div
+                key={f.label}
+                className="px-4 py-3 rounded-md bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 space-y-1.5 overflow-x-auto"
+              >
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">{f.label}</div>
+                <MathTex latex={f.latex} block className="text-xs" />
+              </div>
+            ))}
+          </div>
+
+          {/* Complexity Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                  <th className="py-2 pr-4 font-medium">Algorithm</th>
+                  <th className="py-2 pr-4 font-medium">Algorithm / Stage</th>
                   <th className="py-2 px-3 font-medium">Time</th>
                   <th className="py-2 px-3 font-medium">Space</th>
-                  <th className="py-2 pl-3 font-medium">Property</th>
+                  <th className="py-2 pl-3 font-medium">Key Property</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -90,59 +265,242 @@ export function DocsPage() {
             </table>
           </div>
 
+          {/* Presets & Implementation Details */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                Presets &amp; Worked Scenarios
+              </h3>
+              <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+                {sec.presets.map((p) => (
+                  <li key={p.name} className="leading-relaxed">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">{p.name}: </span>
+                    {p.purpose}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                Implementation Details &amp; Edge Cases
+              </h3>
+              <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 list-disc pl-4">
+                {sec.implementationNotes.map((note) => (
+                  <li key={note} className="leading-relaxed">{note}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Limitation */}
           <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
-            <strong className="text-slate-700 dark:text-slate-200">Limitation: </strong>
+            <strong className="text-slate-700 dark:text-slate-200">Known Limitation: </strong>
             {sec.limitation}
           </p>
+
+          {/* Synced Pseudocode */}
+          <PseudocodeViewer blocks={sec.pseudocode} />
         </section>
       ))}
     </div>
   );
 }
 
-export function VivaPage() {
-  const qa = [
-    {
-      q: 'Why does A* guarantee optimality while Greedy Best-First does not?',
-      a: 'Greedy expands solely by h(n) (estimated remaining cost) and ignores path cost g(n), so it can run into U-shaped traps or longer detours. A* minimizes f(n) = g(n) + h(n). When h(n) is admissible (never overestimates) and consistent, the first time A* pops the goal it is guaranteed to have minimum total cost.',
-    },
-    {
-      q: 'When should you switch from Manhattan to Euclidean or Chebyshev heuristics?',
-      a: 'On 4-connected grids with unit cost, Manhattan distance is exact when unobstructed and admissible. When diagonal movement costs √2, Euclidean distance stays admissible while Manhattan would overestimate. For 8-connected unit-cost grids, Chebyshev distance (max of |Δr|, |Δc|) is tight and admissible.',
-    },
-    {
-      q: 'How does Simulated Annealing escape a local minimum on the Rastrigin surface?',
-      a: 'When a candidate move increases cost (ΔE > 0), Hill Climbing rejects it unconditionally. Simulated Annealing accepts uphill moves with Metropolis probability exp(-ΔE / T). Early high temperature T enables broad jumps across ridges; gradual cooling T ← α·T transitions into fine exploitation.',
-    },
-    {
-      q: 'What is the difference between Forward Checking and AC-3 in the CSP Lab?',
-      a: 'Forward Checking only checks arcs immediately connected to the just-assigned variable and removes that value from unassigned neighbors. AC-3 propagates arc consistency transitively across the queue: whenever a domain shrinks (e.g., becomes a singleton), all neighboring arcs are re-queued to catch cascaded wipe-outs earlier.',
-    },
-    {
-      q: 'How do you prove the 2D and 3D views show the exact same algorithm run?',
-      a: 'All algorithms live as pure functions in /src/algorithms and return an immutable AlgorithmTrace array of TraceStep snapshots. Neither view computes search logic independently; both simply render steps[stepIndex].',
-    },
-  ];
+const VIVA_CATEGORIES: VivaCategory[] = [
+  'All',
+  'Architecture',
+  'Search',
+  'Optimization',
+  'CSP',
+  'Neural Eval',
+];
+
+export function VivaPage({ onNavigate }: { onNavigate?: (route: RouteId) => void }) {
+  const [category, setCategory] = useState<VivaCategory>('All');
+  const [query, setQuery] = useState('');
+  const [quizMode, setQuizMode] = useState(false);
+  const [openIds, setOpenIds] = useState<number[]>(() => VIVA_ITEMS.slice(0, 5).map((v) => v.id));
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return VIVA_ITEMS.filter((item) => {
+      if (category !== 'All' && item.category !== category) return false;
+      if (!q) return true;
+      return (
+        item.question.toLowerCase().includes(q) ||
+        item.answer.toLowerCase().includes(q) ||
+        item.followUp.toLowerCase().includes(q) ||
+        item.rubricRef.toLowerCase().includes(q)
+      );
+    });
+  }, [category, query]);
+
+  const toggleItem = (id: number) => {
+    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleQuizMode = () => {
+    setQuizMode((prev) => {
+      const next = !prev;
+      setOpenIds(next ? [] : filtered.map((i) => i.id));
+      return next;
+    });
+  };
+
+  const expandAll = () => setOpenIds(filtered.map((i) => i.id));
+  const collapseAll = () => setOpenIds([]);
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-5xl">
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Viva Preparation Guide</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Direct, defensible answers connecting CS 205 theory to the live traces inside {APP_CONFIG.TITLE}.
+        <div className="text-xs text-slate-500 dark:text-slate-400">
+          {APP_CONFIG.COMPETITION} · {APP_CONFIG.COURSE_CODE} Defense Bank
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          Viva Preparation Guide
+        </h1>
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400 max-w-3xl">
+          {VIVA_ITEMS.length} structured defense questions with direct spoken answers, equations, likely examiner follow-ups, and one-click jumps to demonstrate each concept live inside {APP_CONFIG.TITLE}.
         </p>
       </div>
 
-      <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622]">
-        {qa.map((item, i) => (
-          <div key={i} className="p-5 space-y-2">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {i + 1}. {item.q}
-            </h2>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{item.a}</p>
+      {/* Controls Bar */}
+      <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] space-y-3">
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter questions, formulas, or topics..."
+              aria-label="Search viva questions"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+            />
           </div>
-        ))}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleQuizMode}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                quizMode
+                  ? 'border-amber-500/60 bg-amber-500/12 text-amber-700 dark:text-amber-300'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {quizMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {quizMode ? 'Quiz Mode Active' : 'Quiz Mode'}
+            </button>
+            <button
+              type="button"
+              onClick={expandAll}
+              className="px-2.5 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Expand all
+            </button>
+            <button
+              type="button"
+              onClick={collapseAll}
+              className="px-2.5 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Collapse all
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/70">
+          {VIVA_CATEGORIES.map((cat) => {
+            const active = category === cat;
+            const count = cat === 'All' ? VIVA_ITEMS.length : VIVA_ITEMS.filter((i) => i.category === cat).length;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'border-sky-500/60 bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                    : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                {cat} <span className="font-mono text-[10px] opacity-70 ml-1">{count}</span>
+              </button>
+            );
+          })}
+          <span className="ml-auto text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            Showing {filtered.length} of {VIVA_ITEMS.length}
+          </span>
+        </div>
       </div>
+
+      {/* Viva Q&A List */}
+      {filtered.length === 0 ? (
+        <div className="p-8 text-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] text-xs text-slate-500 dark:text-slate-400">
+          No viva questions match &ldquo;{query}&rdquo;. Clear the search box or pick another category.
+        </div>
+      ) : (
+        <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622]">
+          {filtered.map((item) => {
+            const isOpen = openIds.includes(item.id);
+            return (
+              <div key={item.id} className="p-5">
+                <button
+                  type="button"
+                  onClick={() => toggleItem(item.id)}
+                  aria-expanded={isOpen}
+                  className="w-full text-left flex items-start justify-between gap-4 cursor-pointer group"
+                >
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      Q{String(item.id).padStart(2, '0')} · {item.category} · {item.rubricRef}
+                    </div>
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                      {item.question}
+                    </h2>
+                  </div>
+                  <span className="text-slate-400 dark:text-slate-500 mt-1 shrink-0">
+                    {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <div className="mt-3.5 space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800/70">
+                    <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                      {item.answer}
+                    </p>
+
+                    {item.formula && (
+                      <div className="px-4 py-2.5 rounded-md bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                        <MathTex latex={item.formula} block className="text-xs" />
+                      </div>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
+                      <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400 max-w-2xl">
+                        <strong className="text-slate-700 dark:text-slate-200">Likely follow-up: </strong>
+                        {item.followUp}
+                      </p>
+
+                      {item.demoRoute && onNavigate && (
+                        <button
+                          type="button"
+                          onClick={() => onNavigate(item.demoRoute!)}
+                          className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 text-[11px] font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer shrink-0"
+                        >
+                          {item.demoLabel ?? 'Open live lab'}
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

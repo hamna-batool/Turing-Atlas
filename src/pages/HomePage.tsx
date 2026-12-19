@@ -3,10 +3,13 @@ import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Compass, ExternalLink, Layers, Sparkles } from 'lucide-react';
 import { APP_CONFIG, RouteId, RUBRIC_CRITERIA } from '../config';
 import { Scene3DShell } from '../components/Scene3DShell';
+import { NeuralLossChart } from '../components/NeuralLossChart';
+import { TuringAtlasLogo } from '../components/TuringAtlasLogo';
 
 const HeroSearch3D = React.lazy(() => import('../components/HeroSearch3D'));
 const HeroOpt3D = React.lazy(() => import('../components/HeroOpt3D'));
 const HeroCsp3D = React.lazy(() => import('../components/HeroCsp3D'));
+const ModuleScene3D = React.lazy(() => import('../components/ModuleScenes3D'));
 
 interface HomePageProps {
   isDark: boolean;
@@ -46,6 +49,14 @@ export function HomePage({ isDark, completedLabs, onNavigate }: HomePageProps) {
         'Inspect floating 3D domain cubes disappearing as Forward Checking and AC-3 prune inconsistent values on map colouring and 4×4 Sudoku.',
       highlights: ['Australia & Pakistan maps', '4×4 Sudoku with pencil marks', 'Backtrack rewind focus'],
     },
+    {
+      id: 'kr',
+      title: '04. KR & Logic Lab',
+      subtitle: 'Resolution · Chaining · Truth Tables',
+      description:
+        'Edit propositional knowledge bases, inspect CNF steps and truth tables, and trace resolution refutation proofs rising into a 3D contradiction tower.',
+      highlights: ['Wumpus non-Horn resolution', 'Forward & backward chaining', 'Counterexample model finder'],
+    },
   ];
 
   const totalMarks = RUBRIC_CRITERIA.reduce((sum, r) => sum + r.marks, 0);
@@ -56,8 +67,16 @@ export function HomePage({ isDark, completedLabs, onNavigate }: HomePageProps) {
       {/* Hero Split */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div className="lg:col-span-6 flex flex-col justify-center space-y-5 py-2">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            {APP_CONFIG.COURSE_CODE} · {APP_CONFIG.COURSE_NAME} · {APP_CONFIG.PROGRAM}
+          <div className="inline-flex items-center gap-3.5 text-xs text-slate-500 dark:text-slate-400">
+            <TuringAtlasLogo size={44} />
+            <div className="leading-snug">
+              <div className="font-display font-semibold text-sm text-slate-900 dark:text-slate-100">
+                {APP_CONFIG.TITLE}
+              </div>
+              <div>
+                {APP_CONFIG.COURSE_CODE} · {APP_CONFIG.COURSE_NAME} · {APP_CONFIG.PROGRAM}
+              </div>
+            </div>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.1]">
             Interactive algorithms you can inspect and defend
@@ -111,16 +130,16 @@ export function HomePage({ isDark, completedLabs, onNavigate }: HomePageProps) {
       <section className="grid grid-cols-2 md:grid-cols-4 gap-4 border-y border-slate-200 dark:border-slate-800 py-5">
         <div>
           <div className="text-xs text-slate-500 dark:text-slate-400">Active algorithms</div>
-          <div className="text-xl font-bold font-mono text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">13</div>
+          <div className="text-xl font-bold font-mono text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">17</div>
         </div>
         <div>
-          <div className="text-xs text-slate-500 dark:text-slate-400">Phase (a) &amp; (b) labs</div>
-          <div className="text-xl font-bold font-mono text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">3 / 3</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">Active laboratories</div>
+          <div className="text-xl font-bold font-mono text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">4 / 4</div>
         </div>
         <div>
           <div className="text-xs text-slate-500 dark:text-slate-400">Completed this session</div>
           <div className="text-xl font-bold font-mono text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
-            {activeCount} / 3
+            {activeCount} / 4
           </div>
         </div>
         <div>
@@ -136,11 +155,11 @@ export function HomePage({ isDark, completedLabs, onNavigate }: HomePageProps) {
             Interactive Laboratories
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            Phases (a) &amp; (b) ready
+            Phases (a), (b) &amp; KR Logic ready
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
           {readyLabs.map((lab, idx) => {
             const done = completedLabs.includes(lab.id);
             const camPos: [number, number, number] =
@@ -148,7 +167,9 @@ export function HomePage({ isDark, completedLabs, onNavigate }: HomePageProps) {
                 ? [9.6, 8.8, 10.2]
                 : lab.id === 'optimization'
                   ? [6.4, 5.8, 6.4]
-                  : [0, 4.8, 6.2];
+                  : lab.id === 'kr'
+                    ? [0, 1.8, 9.0]
+                    : [0, 4.8, 6.2];
             return (
               <motion.div
                 key={lab.id}
@@ -162,7 +183,7 @@ export function HomePage({ isDark, completedLabs, onNavigate }: HomePageProps) {
                   <Scene3DShell
                     isDark={isDark}
                     defaultPosition={camPos}
-                    defaultTarget={[0, lab.id === 'optimization' ? 0.55 : 0.2, 0]}
+                    defaultTarget={[0, lab.id === 'optimization' ? 0.55 : lab.id === 'kr' ? 0 : 0.2, 0]}
                     hideControlsOverlay
                     className="rounded-none border-0"
                   >
@@ -170,6 +191,7 @@ export function HomePage({ isDark, completedLabs, onNavigate }: HomePageProps) {
                       {lab.id === 'search' && <HeroSearch3D isDark={isDark} />}
                       {lab.id === 'optimization' && <HeroOpt3D isDark={isDark} />}
                       {lab.id === 'csp' && <HeroCsp3D isDark={isDark} />}
+                      {lab.id === 'kr' && <ModuleScene3D routeId="kr" isDark={isDark} />}
                     </Suspense>
                   </Scene3DShell>
                 </div>
@@ -211,6 +233,9 @@ export function HomePage({ isDark, completedLabs, onNavigate }: HomePageProps) {
           })}
         </div>
       </section>
+
+      {/* Neural Network Lab Evaluation (Live Training & Validation Loss Curve) */}
+      <NeuralLossChart isDark={isDark} />
 
       {/* Architecture Notes */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">

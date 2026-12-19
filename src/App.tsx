@@ -10,10 +10,12 @@ import {
 } from 'lucide-react';
 import { APP_CONFIG, NAV_ITEMS, RouteId } from './config';
 import { CommandPalette } from './components/CommandPalette';
+import { TuringAtlasLogo } from './components/TuringAtlasLogo';
 import { HomePage } from './pages/HomePage';
 import { SearchLab } from './labs/search/SearchLab';
 import { OptimizationLab } from './labs/optimization/OptimizationLab';
 import { CspLab } from './labs/csp/CspLab';
+import { LogicLab } from './labs/logic/LogicLab';
 import { DocsPage, PlannedPhasePage, RubricAboutPage, VivaPage } from './pages/DocsPages';
 
 interface PersistedState {
@@ -97,9 +99,10 @@ export default function App() {
         <button
           type="button"
           onClick={() => navigate('home')}
-          className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap cursor-pointer"
         >
-          {APP_CONFIG.TITLE}
+          <TuringAtlasLogo size={32} />
+          <span>{APP_CONFIG.TITLE}</span>
         </button>
         <button
           type="button"
@@ -154,7 +157,7 @@ export default function App() {
       </nav>
 
       <div className="p-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
-        {APP_CONFIG.COURSE_CODE} · {completedLabs.length}/3 active labs explored
+        {APP_CONFIG.COURSE_CODE} · {completedLabs.length}/4 active labs explored
       </div>
     </div>
   );
@@ -295,8 +298,19 @@ export default function App() {
                   <CspLab isDark={isDark} onLabCompleted={handleMarkCompleted} />
                 </div>
               )}
-              {route === 'docs' && <DocsPage />}
-              {route === 'viva' && <VivaPage />}
+              {route === 'kr' && (
+                <div className="space-y-4">
+                  <div>
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">KR &amp; Logic Lab</h1>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      Build propositional knowledge bases, generate truth tables &amp; CNF clauses, and step through resolution refutation and Horn chaining proofs in 2D and 3D.
+                    </p>
+                  </div>
+                  <LogicLab isDark={isDark} onLabCompleted={handleMarkCompleted} />
+                </div>
+              )}
+              {route === 'docs' && <DocsPage onNavigate={navigate} />}
+              {route === 'viva' && <VivaPage onNavigate={navigate} />}
               {route === 'about' && <RubricAboutPage />}
               {!activeNav.ready && (
                 <PlannedPhasePage item={activeNav} isDark={isDark} onNavigate={navigate} />

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { buildGridPreset, runSearch, computeHeuristic } from '../search.ts';
 import { evaluateLandscape, queenConflicts, runOptimization, tourLength, generateCities } from '../optimization.ts';
 import { getCspProblem, runCsp } from '../csp.ts';
+import { trainNeuralEval } from '../neuralEval.ts';
+import { buildTruthTable, LOGIC_PRESETS, runLogic } from '../logic.ts';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -136,5 +138,56 @@ for (const problemId of ['map_australia', 'map_pakistan', 'sudoku_4x4'] as const
     });
   }
 }
+
+// --- Neural Eval Tests ---
+test('Pure MLP reduces training loss deterministically on circle dataset', () => {
+  const cfg = {
+    dataset: 'circle' as const,
+    hiddenUnits: 8,
+    learningRate: 0.06,
+    l2Lambda: 0.0,
+    epochs: 120,
+    noise: 0.15,
+    seed: 7,
+  };
+  const r1 = trainNeuralEval(cfg);
+  const r2 = trainNeuralEval(cfg);
+  assert.equal(r1.history.length, 121);
+  assert.equal(r1.finalTrainLoss, r2.finalTrainLoss);
+  assert.ok(r1.finalTrainLoss < r1.history[0].trainLoss, 'Training loss should decrease over epochs');
+  assert.ok(r1.finalValAcc >= 75, 'Validation accuracy on easy circle should exceed 75%');
+});
+
+// --- Propositional Logic & Resolution Tests ---
+test('Truth table accurately classifies tautology, contradiction, and contingent formulas', () => {
+  assert.equal(buildTruthTable('((P -> Q) & P) -> Q').classification, 'Tautology');
+  assert.equal(buildTruthTable('P & ~P').classification, 'Contradiction');
+  assert.equal(buildTruthTable('~(P | Q) <-> (~P & ~Q)').classification, 'Tautology');
+  assert.equal(buildTruthTable('P -> Q').classification, 'Contingent');
+});
+
+test('Resolution refutation proves Horn and non-Horn Wumpus World presets', () => {
+  const weather = LOGIC_PRESETS.find((p) => p.id === 'weather')!;
+  const wumpus = LOGIC_PRESETS.find((p) => p.id === 'wumpus')!;
+  const security = LOGIC_PRESETS.find((p) => p.id === 'security')!;
+  assert.equal(runLogic(weather.kb, weather.query, 'RESOLUTION').meta.entailed, true);
+  assert.equal(runLogic(wumpus.kb, wumpus.query, 'RESOLUTION').meta.entailed, true);
+  assert.equal(runLogic(security.kb, security.query, 'RESOLUTION').meta.entailed, true);
+});
+
+test('Resolution detects unentailed query and produces valid counterexample model', () => {
+  const ce = LOGIC_PRESETS.find((p) => p.id === 'counterexample')!;
+  const res = runLogic(ce.kb, ce.query, 'RESOLUTION');
+  assert.equal(res.meta.entailed, false);
+  assert.ok(res.meta.counterexample, 'Should produce explicit counterexample assignment');
+  assert.equal(res.meta.counterexample.Rain, false);
+  assert.equal(res.meta.counterexample.Wet, true);
+});
+
+test('Forward and Backward Chaining both prove Medical Diagnosis Horn KB', () => {
+  const medical = LOGIC_PRESETS.find((p) => p.id === 'medical')!;
+  assert.equal(runLogic(medical.kb, medical.query, 'FORWARD_CHAINING').meta.entailed, true);
+  assert.equal(runLogic(medical.kb, medical.query, 'BACKWARD_CHAINING').meta.entailed, true);
+});
 
 console.log(`\nAll ${passed} unit tests passed.`);
