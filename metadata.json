@@ -1,0 +1,6 @@
+{
+  "name": "AI Lab",
+  "description": "Interactive CS 205 Artificial Intelligence laboratory with step-by-step 2D and 3D algorithm traces implemented from scratch.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
